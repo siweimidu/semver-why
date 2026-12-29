@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>semver-why — npm semver ranges, explained</title>
+  <meta name="description" content="Explain npm semver ranges in plain English and see why a version does or does not satisfy them. Zero-dependency JavaScript library and CLI.">
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --surface: #ffffff;
+      --ink: #141b2d;
+      --muted: #5a6478;
+      --line: #dfe4ee;
+      --accent: #2457d6;
+      --accent-soft: #eaf0ff;
+      --good: #0d7a4f;
+      --good-soft: #e3f7ec;
+      --bad: #b42318;
+      --bad-soft: #fdebe9;
+      --warn: #925b00;
+      --warn-soft: #fff3d6;
+      --code-bg: #101827;
+      --code-ink: #e6edf7;
+      --radius: 16px;
+      --shadow: 0 12px 36px rgba(20, 27, 45, 0.08);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code, pre, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+    code { font-size: 0.92em; background: #eef1f7; padding: 0.12em 0.38em; border-radius: 5px; }
+    pre {
+      margin: 0;
+      background: var(--code-bg);
+      color: var(--code-ink);
+      border-radius: 12px;
+      padding: 18px 20px;
+      overflow-x: auto;
+      font-size: 13.5px;
+      line-height: 1.65;
+    }
+    pre code { background: none; padding: 0; font-size: inherit; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+    header.site {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(246, 247, 251, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+    .nav { display: flex; align-items: center; justify-content: space-between; gap: 18px; height: 64px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; letter-spacing: -0.02em; color: var(--ink); }
+    .brand-mark {
+      width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center;
+      background: var(--ink); color: #fff; font-family: ui-monospace, monospace; font-size: 13px; font-weight: 700;
+    }
+    .nav-links { display: flex; align-items: center; gap: 22px; font-size: 14.5px; font-weight: 600; }
+    .nav-links a { color: var(--muted); }
+    .nav-links a:hover { color: var(--ink); text-decoration: none; }
+    .nav-links .gh { color: var(--ink); border: 1px solid var(--line); padding: 7px 12px; border-radius: 9px; background: var(--surface); }
+    .hero { padding: 78px 0 34px; }
+    .eyebrow { display: inline-flex; align-items: center; gap: 8px; color: var(--accent); background: var(--accent-soft); font-size: 13px; font-weight: 700; padding: 6px 11px; border-radius: 999px; letter-spacing: 0.02em; }
+    h1 { margin: 18px 0 16px; font-size: clamp(38px, 6vw, 64px); line-height: 1.04; letter-spacing: -0.045em; max-width: 900px; }
+    h1 .accent { color: var(--accent); }
+    .lede { margin: 0; max-width: 720px; color: var(--muted); font-size: clamp(17px, 2vw, 20px); }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 17px; border-radius: 10px; font-weight: 700; font-size: 14.5px; border: 1px solid transparent; cursor: pointer; }
+    .btn:hover { text-decoration: none; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: #1c47b4; }
+    .btn-secondary { background: var(--surface); color: var(--ink); border-color: var(--line); }
+    .btn-secondary:hover { border-color: #b9c3d6; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 34px; }
+    .stat { background: var(--surface); border: 1px solid var(--line); border-radius: 13px; padding: 15px 16px; }
+    .stat strong { display: block; font-size: 20px; letter-spacing: -0.02em; }
+    .stat span { color: var(--muted); font-size: 13px; }
+    section { padding: 38px 0; }
+    h2 { margin: 0 0 10px; font-size: clamp(26px, 3.4vw, 36px); letter-spacing: -0.035em; line-height: 1.15; }
+    h3 { margin: 0 0 8px; font-size: 17px; letter-spacing: -0.015em; }
+    .section-intro { margin: 0 0 24px; color: var(--muted); max-width: 700px; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+    .playground { overflow: hidden; }
+    .playground-head { padding: 20px 22px; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .playground-head p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+    .live-dot { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 700; color: var(--good); background: var(--good-soft); padding: 5px 10px; border-radius: 999px; }
+    .live-dot::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    .playground-body { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+    .pane { padding: 22px; }
+    .pane + .pane { border-left: 1px solid var(--line); background: #fbfcfe; }
+    label { display: block; font-size: 12.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); margin: 0 0 7px; }
+    input[type="text"] {
+      width: 100%; border: 1px solid #cbd4e4; border-radius: 10px; padding: 11px 13px; font-size: 15px;
+      background: #fff; color: var(--ink); outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input[type="text"]:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(36, 87, 214, 0.14); }
+    .field + .field { margin-top: 15px; }
+    .samples { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 13px; }
+    .chip {
+      border: 1px solid var(--line); background: #fff; color: #33405a; border-radius: 999px;
+      padding: 5px 10px; font-family: ui-monospace, monospace; font-size: 12px; cursor: pointer;
+    }
+    .chip:hover { border-color: var(--accent); color: var(--accent); }
+    .result-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+    .verdict { font-weight: 800; font-size: 14px; padding: 5px 10px; border-radius: 999px; }
+    .verdict.yes { color: var(--good); background: var(--good-soft); }
+    .verdict.no { color: var(--bad); background: var(--bad-soft); }
+    .verdict.info { color: var(--accent); background: var(--accent-soft); }
+    .summary { margin: 0 0 14px; font-size: 15.5px; font-weight: 600; line-height: 1.45; }
+    .kv { display: grid; grid-template-columns: 112px 1fr; gap: 8px 12px; font-size: 13.5px; margin: 0 0 16px; }
+    .kv dt { color: var(--muted); font-weight: 600; }
+    .kv dd { margin: 0; overflow-wrap: anywhere; }
+    .clause { border: 1px solid var(--line); background: #fff; border-radius: 11px; padding: 13px 14px; margin-top: 10px; }
+    .clause-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+    .clause-title { font-weight: 800; font-size: 13.5px; }
+    .clause-rule { color: var(--muted); font-weight: 600; font-size: 12px; margin-left: 6px; }
+    .tag { font-size: 11.5px; font-weight: 800; padding: 3px 8px; border-radius: 999px; }
+    .tag.ok { color: var(--good); background: var(--good-soft); }
+    .tag.fail { color: var(--bad); background: var(--bad-soft); }
+    .tag.warn { color: var(--warn); background: var(--warn-soft); }
+    .clause p { margin: 4px 0 8px; font-size: 13px; color: var(--muted); }
+    .checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+    .checks li { font-family: ui-monospace, monospace; font-size: 12px; color: #33405a; overflow-wrap: anywhere; }
+    .checks .ok { color: var(--good); }
+    .checks .fail { color: var(--bad); }
+    .error-box { background: var(--bad-soft); color: var(--bad); border: 1px solid #f3c4bf; border-radius: 10px; padding: 12px 14px; font-size: 14px; font-weight: 600; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .feature { padding: 20px; }
+    .feature .num { font-family: ui-monospace, monospace; font-size: 12px; color: var(--accent); font-weight: 700; margin-bottom: 10px; }
+    .feature p { margin: 0; color: var(--muted); font-size: 14.5px; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 12px 15px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+    th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); background: #fafbfd; }
+    td code { white-space: nowrap; }
+    .api-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .api-card { padding: 20px; }
+    .api-card p { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
+    .api-card pre { font-size: 12.5px; padding: 14px 16px; }
+    .check-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+    .check-card { padding: 20px; }
+    .check-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 10px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+    .check-row:last-child { border-bottom: none; }
+    .check-row span:last-child { font-weight: 800; color: var(--good); white-space: nowrap; }
+    footer { border-top: 1px solid var(--line); margin-top: 30px; padding: 28px 0 40px; color: var(--muted); font-size: 14px; }
+    .footer-inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+    @media (max-width: 860px) {
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .playground-body { grid-template-columns: 1fr; }
+      .pane + .pane { border-left: none; border-top: 1px solid var(--line); }
+      .grid-3, .api-grid, .check-grid { grid-template-columns: 1fr; }
+      .nav-links a:not(.gh) { display: none; }
+    }
+    @media (max-width: 520px) {
+      .hero { padding-top: 50px; }
+      .stats { grid-template-columns: 1fr 1fr; }
+      .wrap { padding: 0 16px; }
+      .pane { padding: 18px; }
+      .kv { grid-template-columns: 1fr; gap: 2px; }
+      .kv dt { margin-top: 6px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site">
+    <div class="wrap nav">
+      <a class="brand" href="#top" aria-label="semver-why home"><span class="brand-mark">~^</span>semver-why</a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="#playground">Playground</a>
+        <a href="#reference">Reference</a>
+        <a href="#api">API</a>
+        <a href="#verification">Verification</a>
+        <a class="gh" href="https://github.com/siweimidu/semver-why">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <div class="wrap hero">
+      <span class="eyebrow">JavaScript · npm · semver</span>
+      <h1>npm semver ranges,<br><span class="accent">explained.</span></h1>
+      <p class="lede">A zero-dependency JavaScript library and CLI that turns ranges like <code>^1.2.3</code> into plain English — and shows exactly which comparator accepted or rejected a version, including the prerelease rule everyone forgets.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#playground">Try the playground</a>
+        <a class="btn btn-secondary" href="https://github.com/siweimidu/semver-why">View source on GitHub</a>
+      </div>
+      <div class="stats" aria-label="Project facts">
+        <div class="stat"><strong>0</strong><span>runtime dependencies</span></div>
+        <div class="stat"><strong>3690 / 3690</strong><span>decisions match npm semver</span></div>
+        <div class="stat"><strong>22 / 22</strong><span>unit tests passing</span></div>
+        <div class="stat"><strong>ESM</strong><span>Node 18+, bundlers, browsers</span></div>
+      </div>
+    </div>
+
+    <section id="playground">
+      <div class="wrap">
+        <h2>Ask why.</h2>
+        <p class="section-intro">Edit the range and version. Everything runs locally in your browser using the same <code>src/index.js</code> module published in the package — no network calls, no tracking.</p>
+        <div class="card playground">
+          <div class="playground-head">
+            <div>
+              <h3>Live range explainer</h3>
+              <p>Try a range, a version, or both.</p>
+            </div>
+            <span class="live-dot">running locally</span>
+          </div>
+          <div class="playground-body">
+            <div class="pane">
+              <div class="field">
+                <label for="range-input">Range</label>
+                <input id="range-input" class="mono" type="text" spellcheck="false" autocomplete="off" value="^1.2.3" aria-describedby="range-hint">
+              </div>
+              <div class="field">
+                <label for="version-input">Version to test <span style="text-transform:none;letter-spacing:0;font-weight:500">(optional)</span></label>
+                <input id="version-input" class="mono" type="text" spellcheck="false" autocomplete="off" value="1.5.0" aria-describedby="version-hint">
+              </div>
+              <div class="samples" aria-label="Example ranges">
+                <button class="chip" type="button" data-range="^1.2.3" data-version="1.5.0">^1.2.3</button>
+                <button class="chip" type="button" data-range="^1.2.3" data-version="2.0.0">^1.2.3 vs 2.0.0</button>
+                <button class="chip" type="button" data-range="^1.2.3" data-version="1.2.4-alpha">prerelease gate</button>
+                <button class="chip" type="button" data-range="~0.2.3" data-version="0.2.9">~0.2.3</button>
+                <button class="chip" type="button" data-range="1.2.x" data-version="1.2.7">1.2.x</button>
+                <button class="chip" type="button" data-range="1.2.3 - 2.3.4" data-version="2.3.4">hyphen</button>
+                <button class="chip" type="button" data-range="^1.2.3 || ^2.0.0" data-version="2.5.0">union</button>
+                <button class="chip" type="button" data-range="^0.0.3" data-version="0.0.4">zero-major</button>
+              </div>
+            </div>
+            <div class="pane" aria-live="polite">
+              <div id="result"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <h2>What it explains</h2>
+        <p class="section-intro">Every npm range form becomes a readable sentence, a normalized comparator set, and a per-comparator verdict.</p>
+        <div class="grid-3">
+          <div class="card feature">
+            <div class="num">01 / RANGE SEMANTICS</div>
+            <h3>From syntax to meaning</h3>
+            <p>Caret, tilde, tilde-arrow, x-ranges, hyphen ranges, compounds and <code>||</code> unions — including npm's zero-major special cases.</p>
+          </div>
+          <div class="card feature">
+            <div class="num">02 / PRERELEASE GATING</div>
+            <h3>Why alpha was rejected</h3>
+            <p>Shows when a prerelease is allowed because a comparator names one, and when the implicit prerelease gate blocks an otherwise in-range version.</p>
+          </div>
+          <div class="card feature">
+            <div class="num">03 / STRUCTURED OUTPUT</div>
+            <h3>Prose, JSON and checks</h3>
+            <p>Every result is available as plain text, a structured object, and a CLI <code>--json</code> payload with stable exit codes for scripts.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="reference">
+      <div class="wrap">
+        <h2>Range reference</h2>
+        <p class="section-intro">A quick tour of the forms handled by the library. The normalized column matches npm's <code>semver.validRange()</code>.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Range</th><th>Plain English</th><th>Normalized</th></tr></thead>
+            <tbody>
+              <tr><td><code>^1.2.3</code></td><td>From 1.2.3 up to, but not including, 2.0.0</td><td><code>&gt;=1.2.3 &lt;2.0.0-0</code></td></tr>
+              <tr><td><code>^0.2.3</code></td><td>From 0.2.3 up to, but not including, 0.3.0</td><td><code>&gt;=0.2.3 &lt;0.3.0-0</code></td></tr>
+              <tr><td><code>^0.0.3</code></td><td>From 0.0.3 up to, but not including, 0.0.4</td><td><code>&gt;=0.0.3 &lt;0.0.4-0</code></td></tr>
+              <tr><td><code>~1.2.3</code></td><td>From 1.2.3 up to, but not including, 1.3.0</td><td><code>&gt;=1.2.3 &lt;1.3.0-0</code></td></tr>
+              <tr><td><code>~&gt;1.2.3</code></td><td>Legacy tilde-arrow; same as <code>~1.2.3</code></td><td><code>&gt;=1.2.3 &lt;1.3.0-0</code></td></tr>
+              <tr><td><code>1.2.x</code></td><td>From 1.2.0 up to, but not including, 1.3.0</td><td><code>&gt;=1.2.0 &lt;1.3.0-0</code></td></tr>
+              <tr><td><code>1.2.3 - 2.3.4</code></td><td>From 1.2.3 through 2.3.4, inclusive</td><td><code>&gt;=1.2.3 &lt;=2.3.4</code></td></tr>
+              <tr><td><code>&gt;=1.2.3 &lt;2.0.0</code></td><td>At least 1.2.3 and older than 2.0.0</td><td><code>&gt;=1.2.3 &lt;2.0.0</code></td></tr>
+              <tr><td><code>^1.2.3 || ^2.0.0</code></td><td>Either the 1.x caret branch or the 2.x caret branch</td><td><code>&gt;=1.2.3 &lt;2.0.0-0||&gt;=2.0.0 &lt;3.0.0-0</code></td></tr>
+              <tr><td><code>*</code></td><td>Any release version (prereleases still gated)</td><td><code>*</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="api">
+      <div class="wrap">
+        <h2>API in four calls</h2>
+        <p class="section-intro">Install from GitHub with <code>npm install github:siweimidu/semver-why</code>, then import the ESM entry point.</p>
+        <div class="api-grid">
+          <div class="card api-card">
+            <h3><code>explain(range)</code></h3>
+            <p>Plain-English meaning, normalized comparator set, and structured clauses.</p>
+            <pre><code>import { explain } from 'semver-why';
+
+const r = explain('^1.2.3');
+r.text;
+// Any version from 1.2.3 up to,
+// but not including, 2.0.0
+r.normalized;
+// >=1.2.3 &lt;2.0.0-0</code></pre>
+          </div>
+          <div class="card api-card">
+            <h3><code>explainSatisfaction(range, version)</code></h3>
+            <p>Per-clause and per-comparator checks, plus a one-line summary.</p>
+            <pre><code>import { explainSatisfaction } from 'semver-why';
+
+const r = explainSatisfaction('^1.2.3', '2.0.0');
+r.satisfies; // false
+r.summary;
+// 2.0.0 does not satisfy ^1.2.3:
+// fails &lt;2.0.0 (2.0.0 is not older than 2.0.0).</code></pre>
+          </div>
+          <div class="card api-card">
+            <h3><code>satisfies(version, range)</code></h3>
+            <p>Boolean membership test with npm semantics; returns <code>false</code> for invalid input.</p>
+            <pre><code>import { satisfies } from 'semver-why';
+
+satisfies('1.5.0', '^1.2.3');        // true
+satisfies('2.0.0', '^1.2.3');        // false
+satisfies('1.2.4-alpha', '^1.2.3');  // false
+satisfies('1.2.3-beta.3',
+  '^1.2.3-beta.2');                  // true</code></pre>
+          </div>
+          <div class="card api-card">
+            <h3>Command line</h3>
+            <p>Human-readable output by default, JSON with <code>--json</code>, exit code 1 when unsatisfied.</p>
+            <pre><code>$ semver-why why 1.5.0 "^1.2.3"
+1.5.0 satisfies ^1.2.3 (any version
+from 1.2.3 up to, but not including,
+2.0.0).
+
+$ semver-why --json "^0.2.3"</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="verification">
+      <div class="wrap">
+        <h2>Checked against npm's own semver</h2>
+        <p class="section-intro">A differential harness compares <code>satisfies()</code> and normalized ranges with the <code>semver</code> implementation bundled with npm. Run it yourself with <code>npm run parity</code>.</p>
+        <div class="check-grid">
+          <div class="card check-card">
+            <div class="check-row"><span>Unit tests (<code>npm test</code>)</span><span>22 / 22 pass</span></div>
+            <div class="check-row"><span>Decisions vs semver 7.8.1</span><span>3690 / 3690</span></div>
+            <div class="check-row"><span>Normalized ranges vs semver 7.8.1</span><span>90 / 90</span></div>
+            <div class="check-row"><span>Decisions vs semver 7.8.5</span><span>3690 / 3690</span></div>
+            <div class="check-row"><span>Normalized ranges vs semver 7.8.5</span><span>90 / 90</span></div>
+          </div>
+          <div class="card api-card">
+            <h3>Reproduce locally</h3>
+            <pre><code>git clone https://github.com/siweimidu/semver-why.git
+cd semver-why
+npm test
+npm run parity
+
+# 41 versions × 90 ranges
+# reference: semver 7.8.1
+# satisfies: 3690/3690 agree
+# validRange/normalized: 90/90 agree</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap footer-inner">
+      <span><strong>semver-why</strong> · MIT License · zero runtime dependencies</span>
+      <span><a href="https://github.com/siweimidu/semver-why">GitHub</a> · <a href="https://github.com/siweimidu/semver-why/issues">Issues</a> · <a href="https://github.com/npm/node-semver">node-semver semantics</a></span>
+    </div>
+  </footer>
+
+  <script type="module">
+    import { explain, explainSatisfaction } from './src/index.js';
+
+    const rangeInput = document.getElementById('range-input');
+    const versionInput = document.getElementById('version-input');
+    const resultEl = document.getElementById('result');
+    const esc = (value) => String(value).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+    function renderExplain(info) {
+      const clauses = info.clauses.map((clause) => {
+        const rows = clause.comparators.map((c) => `<li class="ok">[ok] ${esc(c.operator)} ${esc(c.version)} <span style="opacity:.65">(${esc(c.normalized)})</span></li>`).join('');
+        return `<div class="clause"><div class="clause-head"><span class="clause-title">Clause ${clause.source ? esc(clause.source) : ''}<span class="clause-rule">${esc(clause.rule)}</span></span></div><p>${esc(clause.text)}</p><ul class="checks">${rows || '<li>No comparators: every release version matches.</li>'}</ul></div>`;
+      }).join('');
+      resultEl.innerHTML = `
+        <div class="result-top"><span class="verdict info">Range explained</span></div>
+        <p class="summary">${esc(info.text)}</p>
+        <dl class="kv">
+          <dt>Normalized</dt><dd><code>${esc(info.normalized)}</code></dd>
+          <dt>Range</dt><dd><code>${esc(info.range === '' ? '(empty)' : info.range)}</code></dd>
+        </dl>
+        ${clauses}`;
+    }
+
+    function renderWhy(info) {
+      const clauses = info.clauses.map((clause, i) => {
+        const tagClass = clause.satisfied ? 'ok' : (clause.prerelease === 'blocked' ? 'warn' : 'fail');
+        const tagText = clause.satisfied ? 'satisfied' : (clause.prerelease === 'blocked' ? 'prerelease blocked' : 'not satisfied');
+        const rows = clause.checks.map((c) => `<li class="${c.ok ? 'ok' : 'fail'}">[${c.ok ? 'ok' : 'x'}] ${esc(c.detail)}</li>`).join('');
+        const title = info.clauses.length > 1 ? `Clause ${i + 1}` : 'Clause';
+        return `<div class="clause"><div class="clause-head"><span class="clause-title">${title}<span class="clause-rule">${esc(clause.rule)}</span></span><span class="tag ${tagClass}">${tagText}</span></div><p>${esc(clause.reason)}</p><ul class="checks">${rows}</ul></div>`;
+      }).join('');
+      resultEl.innerHTML = `
+        <div class="result-top"><span class="verdict ${info.satisfies ? 'yes' : 'no'}">${info.satisfies ? 'Satisfies' : 'Does not satisfy'}</span></div>
+        <p class="summary">${esc(info.summary)}</p>
+        <dl class="kv">
+          <dt>Version</dt><dd><code>${esc(info.version)}</code></dd>
+          <dt>Range</dt><dd><code>${esc(info.range === '' ? '*' : info.range)}</code></dd>
+          <dt>Meaning</dt><dd>${esc(info.rangeText)}</dd>
+          <dt>Normalized</dt><dd><code>${esc(info.normalized)}</code></dd>
+        </dl>
+        ${clauses}`;
+    }
+
+    function update() {
+      const range = rangeInput.value;
+      const version = versionInput.value.trim();
+      try {
+        if (version === '') renderExplain(explain(range));
+        else renderWhy(explainSatisfaction(range, version));
+      } catch (err) {
+        resultEl.innerHTML = `<div class="error-box">${esc(err.message || String(err))}</div><p style="color:var(--muted);font-size:13.5px;margin:12px 0 0">Check the range/version syntax. Examples: <code>^1.2.3</code>, <code>~1.2</code>, <code>1.2.3 - 2.3.4</code>, <code>1.5.0</code>.</p>`;
+      }
+    }
+
+    rangeInput.addEventListener('input', update);
+    versionInput.addEventListener('input', update);
+    document.querySelectorAll('.chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        rangeInput.value = chip.dataset.range;
+        versionInput.value = chip.dataset.version;
+        update();
+      });
+    });
+    update();
+  </script>
+</body>
+</html>
