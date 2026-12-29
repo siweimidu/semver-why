@@ -21,5 +21,5 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
       - run: npm test
+      - run: npm install --no-save --no-package-lock semver@7
       - run: npm run parity
-

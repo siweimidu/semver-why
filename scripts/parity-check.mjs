@@ -13,6 +13,7 @@ import { explain, satisfies } from '../src/index.js';
 const require = createRequire(import.meta.url);
 const candidates = [
   path.join(path.dirname(process.execPath), 'node_modules/npm/node_modules/semver'),
+  path.join(path.dirname(process.execPath), '..', 'lib', 'node_modules', 'npm', 'node_modules', 'semver'),
   'semver',
 ];
 let semver = null;
